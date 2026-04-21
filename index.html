@@ -32,7 +32,7 @@
       padding: 10px;
     }
 
-    #light {
+    #box {
       width: 220px;
       height: 220px;
       margin: 80px auto;
@@ -44,63 +44,53 @@
       cursor: pointer;
       user-select: none;
       background: #555;
-      transition: 0.2s;
     }
 
-    .red { background: #d62828; }
-    .yellow { background: #f4a261; }
-    .green { background: #2a9d8f; }
-
-    /* Popup */
-    #popup {
+    #popup, #leaderboard {
       display: none;
       position: fixed;
-      top: 35%;
       left: 50%;
-      transform: translate(-50%, -50%);
+      transform: translateX(-50%);
       background: rgba(0,0,0,0.9);
       padding: 20px;
       border-radius: 10px;
     }
 
-    #leaderboard {
-      display: none;
-      margin-top: 20px;
+    #popup {
+      top: 30%;
     }
 
-    ul {
-      list-style: none;
-      padding: 0;
+    #leaderboard {
+      top: 60%;
     }
   </style>
 </head>
 
-<body id="body">
+<body>
 
-<!-- START -->
 <div id="startScreen">
   <h1>Reflex Game</h1>
-  <input id="name" placeholder="Enter your name">
+  <input id="name" placeholder="Enter name">
   <br>
   <button onclick="startGame()">Start</button>
 </div>
 
-<!-- GAME -->
 <div id="game">
 
   <div id="topBar">
-    <div>Player: <span id="playerName"></span></div>
+    <div>Player: <span id="player"></span></div>
     <div>Score: <span id="score">0</span></div>
     <div>Time: <span id="time">0</span>s</div>
   </div>
 
-  <div id="light" class="red">WAIT</div>
+  <div id="box">WAIT</div>
 
 </div>
 
 <!-- POPUP -->
 <div id="popup">
-  <h2>Round Finished!</h2>
+  <h2>Round Finished</h2>
+  <p id="result"></p>
   <button onclick="continueGame()">Continue</button>
   <button onclick="restartGame()">Try Again</button>
 </div>
@@ -112,37 +102,13 @@
 </div>
 
 <script>
+
 let player = "";
 let canClick = false;
 let startTime = 0;
 let score = 0;
-let currentTime = 0;
-
-function randomBackground() {
-  let colors = [
-    "#1f2937", "#0f172a", "#111827", "#0b1320",
-    "#1b1f3a", "#2b2d42", "#1a1a2e"
-  ];
-  document.getElementById("body").style.background =
-    colors[Math.floor(Math.random() * colors.length)];
-}
-
-function clickSound() {
-  let ctx = new (window.AudioContext || window.webkitAudioContext)();
-  let osc = ctx.createOscillator();
-  let gain = ctx.createGain();
-
-  osc.type = "square";
-  osc.frequency.value = 800;
-
-  gain.gain.value = 0.1;
-
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-
-  osc.start();
-  osc.stop(ctx.currentTime + 0.1);
-}
+let lastTime = 0;
+let roundDone = false;
 
 function startGame() {
   player = document.getElementById("name").value || "Player";
@@ -150,97 +116,108 @@ function startGame() {
   document.getElementById("startScreen").style.display = "none";
   document.getElementById("game").style.display = "block";
 
-  document.getElementById("playerName").innerText = player;
+  document.getElementById("player").innerText = player;
 
   score = 0;
   nextRound();
 }
 
-function nextRound() {
-  randomBackground();
-
-  let light = document.getElementById("light");
-  light.className = "red";
-  light.innerText = "WAIT";
-
-  canClick = false;
-
-  let delay = Math.random() * 3000 + 1500;
-
-  setTimeout(() => {
-    light.className = "yellow";
-    light.innerText = "READY";
-
-    setTimeout(() => {
-      light.className = "green";
-      light.innerText = "CLICK!";
-      startTime = Date.now();
-      canClick = true;
-      clickSound();
-    }, 800);
-
-  }, delay);
+function randomBG() {
+  let colors = ["#1f2937","#0f172a","#111827","#2b2d42","#1a1a2e"];
+  document.body.style.background = colors[Math.floor(Math.random()*colors.length)];
 }
 
-document.getElementById("light").onclick = function() {
+function nextRound() {
+  if (roundDone) return;
+
+  randomBG();
+
+  let box = document.getElementById("box");
+  box.innerText = "WAIT";
+  canClick = false;
+
+  setTimeout(() => {
+    box.innerText = "READY";
+
+    setTimeout(() => {
+      box.innerText = "CLICK!";
+      startTime = Date.now();
+      canClick = true;
+    }, 800);
+
+  }, Math.random()*2500 + 1500);
+}
+
+document.getElementById("box").onclick = function() {
+
+  if (roundDone) return;
 
   if (!canClick) {
-    score = Math.max(0, score - 1);
-    document.getElementById("score").innerText = score;
-    showPopup();
+    lastTime = 0;
+    finishRound("Too early!");
     return;
   }
 
-  let reactionSeconds = (Date.now() - startTime) / 1000;
-  currentTime = reactionSeconds.toFixed(2);
-
-  document.getElementById("time").innerText = currentTime + "s";
+  let t = (Date.now() - startTime) / 1000;
+  lastTime = t.toFixed(2);
 
   score++;
   document.getElementById("score").innerText = score;
 
-  canClick = false;
-  showPopup();
+  finishRound(lastTime + "s");
 };
 
-function showPopup() {
+function finishRound(text) {
+  roundDone = true;
+  canClick = false;
+
+  document.getElementById("time").innerText = lastTime;
+
+  document.getElementById("result").innerText =
+    "Your time: " + text;
+
   document.getElementById("popup").style.display = "block";
 }
 
 function continueGame() {
   document.getElementById("popup").style.display = "none";
-  addToLeaderboard();
-  showLeaderboard();
+  addToBoard();
+  showBoard();
 }
 
 function restartGame() {
   document.getElementById("popup").style.display = "none";
   document.getElementById("leaderboard").style.display = "none";
+
   score = 0;
-  document.getElementById("score").innerText = score;
+  roundDone = false;
+
+  document.getElementById("score").innerText = 0;
+
   nextRound();
 }
 
-function addToLeaderboard() {
-  let data = JSON.parse(localStorage.getItem("board") || "[]");
-  data.push(player + " - " + currentTime + "s");
-  localStorage.setItem("board", JSON.stringify(data));
+function addToBoard() {
+  let board = JSON.parse(localStorage.getItem("board") || "[]");
+  board.push(player + " - " + lastTime + "s");
+  localStorage.setItem("board", JSON.stringify(board));
 }
 
-function showLeaderboard() {
+function showBoard() {
   let board = JSON.parse(localStorage.getItem("board") || "[]");
 
   let list = document.getElementById("list");
   list.innerHTML = "";
 
-  board.slice(-10).reverse().forEach(item => {
+  board.slice(-10).reverse().forEach(i => {
     let li = document.createElement("li");
-    li.innerText = item;
+    li.innerText = i;
     list.appendChild(li);
   });
 
   document.getElementById("leaderboard").style.display = "block";
 }
+
 </script>
 
 </body>
