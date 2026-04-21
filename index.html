@@ -6,76 +6,109 @@
     body {
       margin: 0;
       font-family: Arial;
-      text-align: center;
       background: #111;
       color: white;
-    }
-
-    #topBar {
-      padding: 10px;
-      background: #222;
-      display: flex;
-      justify-content: space-around;
-    }
-
-    #light {
-      width: 100%;
-      height: 200px;
-      margin-top: 30px;
-      background: grey;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      font-size: 40px;
-    }
-
-    button {
-      padding: 10px 20px;
-      font-size: 18px;
-      cursor: pointer;
+      text-align: center;
     }
 
     #startScreen {
-      margin-top: 100px;
+      margin-top: 120px;
     }
 
     input {
       padding: 10px;
       font-size: 18px;
     }
+
+    button {
+      padding: 10px 20px;
+      font-size: 18px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    #game {
+      display: none;
+      margin-top: 20px;
+    }
+
+    #topBar {
+      display: flex;
+      justify-content: space-around;
+      background: #222;
+      padding: 10px;
+      font-size: 18px;
+    }
+
+    /* Traffic light style */
+    #lightBox {
+      margin-top: 80px;
+      display: flex;
+      justify-content: center;
+    }
+
+    #light {
+      width: 200px;
+      height: 200px;
+      border-radius: 20px;
+      background: gray;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      user-select: none;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    #light.red {
+      background: #d62828;
+    }
+
+    #light.yellow {
+      background: #f4a261;
+    }
+
+    #light.green {
+      background: #2a9d8f;
+    }
   </style>
 </head>
+
 <body>
 
+<!-- START SCREEN -->
 <div id="startScreen">
-  <h1>Reflex Game</h1>
+  <h1>Reflex Challenge</h1>
   <input id="name" placeholder="Enter your name">
-  <br><br>
-  <button onclick="startGame()">Start Game</button>
+  <br>
+  <button onclick="startGame()">Start</button>
 </div>
 
-<div id="game" style="display:none;">
+<!-- GAME -->
+<div id="game">
   <div id="topBar">
     <div>Player: <span id="playerName"></span></div>
     <div>Score: <span id="score">0</span></div>
     <div>Reaction: <span id="reaction">0</span> ms</div>
   </div>
 
-  <div id="light">Ready...</div>
+  <div id="lightBox">
+    <div id="light" class="red">WAIT</div>
+  </div>
 </div>
 
 <script>
-let startTime;
-let canClick = false;
-let score = 0;
 let player = "";
+let canClick = false;
+let startTime;
+let score = 0;
 let timeout;
 
 function beep() {
   let ctx = new (window.AudioContext || window.webkitAudioContext)();
   let osc = ctx.createOscillator();
-  osc.type = "sine";
-  osc.frequency.value = 600;
+  osc.frequency.value = 700;
   osc.connect(ctx.destination);
   osc.start();
   osc.stop(ctx.currentTime + 0.1);
@@ -83,6 +116,7 @@ function beep() {
 
 function startGame() {
   player = document.getElementById("name").value || "Player";
+
   document.getElementById("startScreen").style.display = "none";
   document.getElementById("game").style.display = "block";
 
@@ -92,38 +126,52 @@ function startGame() {
 }
 
 function nextRound() {
-  document.getElementById("light").innerText = "Wait...";
-  document.getElementById("light").style.background = "red";
+  let light = document.getElementById("light");
+
+  light.className = "red";
+  light.innerText = "WAIT";
+
   canClick = false;
 
   let delay = Math.random() * 3000 + 1500;
 
   timeout = setTimeout(() => {
-    document.getElementById("light").innerText = "GO!";
-    document.getElementById("light").style.background = "green";
-    startTime = Date.now();
-    canClick = true;
-    beep();
+    light.className = "yellow";
+    light.innerText = "GET READY";
+
+    setTimeout(() => {
+      light.className = "green";
+      light.innerText = "CLICK!";
+      startTime = Date.now();
+      canClick = true;
+      beep();
+    }, 800);
+
   }, delay);
 }
 
 document.getElementById("light").onclick = function() {
+  let reactionText = document.getElementById("reaction");
+  let scoreText = document.getElementById("score");
+
   if (!canClick) {
-    document.getElementById("light").innerText = "Too Early!";
+    this.innerText = "Too Early!";
     score = Math.max(0, score - 1);
-    document.getElementById("score").innerText = score;
+    scoreText.innerText = score;
     clearTimeout(timeout);
-    setTimeout(nextRound, 1000);
-  } else {
-    let reaction = Date.now() - startTime;
-    document.getElementById("reaction").innerText = reaction;
 
-    score++;
-    document.getElementById("score").innerText = score;
-
-    canClick = false;
     setTimeout(nextRound, 1000);
+    return;
   }
+
+  let reaction = Date.now() - startTime;
+  reactionText.innerText = reaction;
+
+  score++;
+  scoreText.innerText = score;
+
+  canClick = false;
+  setTimeout(nextRound, 1000);
 };
 </script>
 
