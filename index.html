@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Reaction Game</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: Arial;
+      background-color: red;
+      color: white;
+      font-size: 30px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<div id="text">Wait for GREEN...</div>
+
+<script>
+let startTime;
+let timeout;
+let gameActive = false;
+
+function startGame() {
+  document.body.style.backgroundColor = "red";
+  document.getElementById("text").innerText = "Wait for GREEN...";
+
+  let randomTime = Math.random() * 3000 + 2000;
+
+  timeout = setTimeout(() => {
+    document.body.style.backgroundColor = "green";
+    document.getElementById("text").innerText = "CLICK NOW!";
+    startTime = Date.now();
+    gameActive = true;
+  }, randomTime);
+}
+
+document.body.addEventListener("click", () => {
+  if (!gameActive && document.body.style.backgroundColor === "red") {
+    alert("Too early! Wait for green.");
+    clearTimeout(timeout);
+    startGame();
+  } else if (gameActive) {
+    let reactionTime = Date.now() - startTime;
+    alert("Your reaction time: " + reactionTime + " ms");
+    gameActive = false;
+    startGame();
+  }
+});
+
+startGame();
+</script>
+
+</body>
+</html>
