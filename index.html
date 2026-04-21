@@ -15,16 +15,9 @@
       margin-top: 120px;
     }
 
-    input {
+    input, button {
       padding: 10px;
       font-size: 18px;
-    }
-
-    button {
-      padding: 10px 20px;
-      font-size: 18px;
-      cursor: pointer;
-      margin-top: 10px;
     }
 
     #game {
@@ -37,81 +30,70 @@
       justify-content: space-around;
       background: #222;
       padding: 10px;
-      font-size: 18px;
-    }
-
-    /* Traffic light style */
-    #lightBox {
-      margin-top: 80px;
-      display: flex;
-      justify-content: center;
     }
 
     #light {
-      width: 200px;
-      height: 200px;
+      width: 220px;
+      height: 220px;
+      margin: 80px auto;
       border-radius: 20px;
-      background: gray;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 28px;
-      user-select: none;
+      font-size: 30px;
       cursor: pointer;
+      user-select: none;
       transition: 0.2s;
+      background: #555;
     }
 
-    #light.red {
-      background: #d62828;
-    }
-
-    #light.yellow {
-      background: #f4a261;
-    }
-
-    #light.green {
-      background: #2a9d8f;
-    }
+    .red { background: #d62828; }
+    .yellow { background: #f4a261; }
+    .green { background: #2a9d8f; }
   </style>
 </head>
 
 <body>
 
-<!-- START SCREEN -->
 <div id="startScreen">
-  <h1>Reflex Challenge</h1>
+  <h1>Reflex Game</h1>
   <input id="name" placeholder="Enter your name">
-  <br>
+  <br><br>
   <button onclick="startGame()">Start</button>
 </div>
 
-<!-- GAME -->
 <div id="game">
   <div id="topBar">
     <div>Player: <span id="playerName"></span></div>
     <div>Score: <span id="score">0</span></div>
-    <div>Reaction: <span id="reaction">0</span> ms</div>
+    <div>Time: <span id="time">0</span>s</div>
   </div>
 
-  <div id="lightBox">
-    <div id="light" class="red">WAIT</div>
-  </div>
+  <div id="light" class="red">WAIT</div>
 </div>
 
 <script>
 let player = "";
 let canClick = false;
-let startTime;
+let startTime = 0;
 let score = 0;
-let timeout;
+let waiting = false;
 
-function beep() {
+function clickSound() {
   let ctx = new (window.AudioContext || window.webkitAudioContext)();
   let osc = ctx.createOscillator();
-  osc.frequency.value = 700;
-  osc.connect(ctx.destination);
+  let gain = ctx.createGain();
+
+  osc.type = "square";
+  osc.frequency.value = 800;
+
+  gain.gain.value = 0.1;
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
   osc.start();
-  osc.stop(ctx.currentTime + 0.1);
+  osc.stop(ctx.currentTime + 0.12);
 }
 
 function startGame() {
@@ -132,46 +114,52 @@ function nextRound() {
   light.innerText = "WAIT";
 
   canClick = false;
+  waiting = true;
 
   let delay = Math.random() * 3000 + 1500;
 
-  timeout = setTimeout(() => {
+  setTimeout(() => {
     light.className = "yellow";
-    light.innerText = "GET READY";
+    light.innerText = "READY";
 
     setTimeout(() => {
       light.className = "green";
       light.innerText = "CLICK!";
       startTime = Date.now();
       canClick = true;
-      beep();
+      clickSound();
     }, 800);
 
   }, delay);
 }
 
 document.getElementById("light").onclick = function() {
-  let reactionText = document.getElementById("reaction");
-  let scoreText = document.getElementById("score");
+  if (!waiting) return;
+
+  let timeDisplay = document.getElementById("time");
+  let scoreDisplay = document.getElementById("score");
 
   if (!canClick) {
     this.innerText = "Too Early!";
     score = Math.max(0, score - 1);
-    scoreText.innerText = score;
-    clearTimeout(timeout);
+    scoreDisplay.innerText = score;
 
-    setTimeout(nextRound, 1000);
+    waiting = false;
+
+    setTimeout(nextRound, 1500);
     return;
   }
 
-  let reaction = Date.now() - startTime;
-  reactionText.innerText = reaction;
+  let reactionSeconds = (Date.now() - startTime) / 1000;
+  timeDisplay.innerText = reactionSeconds.toFixed(2);
 
   score++;
-  scoreText.innerText = score;
+  scoreDisplay.innerText = score;
 
   canClick = false;
-  setTimeout(nextRound, 1000);
+  waiting = false;
+
+  setTimeout(nextRound, 1500);
 };
 </script>
 
