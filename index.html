@@ -12,7 +12,16 @@ body {
   background: linear-gradient(135deg,#0f172a,#1e293b);
 }
 
-/* TOP BAR */
+#startScreen { margin-top: 120px; }
+
+input, button {
+  padding: 10px;
+  font-size: 18px;
+  margin-top: 10px;
+}
+
+#game { display: none; }
+
 #topBar {
   display: flex;
   justify-content: space-around;
@@ -20,7 +29,6 @@ body {
   padding: 10px;
 }
 
-/* GAME AREA */
 #box {
   width: 220px;
   height: 220px;
@@ -35,12 +43,6 @@ body {
   user-select: none;
 }
 
-/* START */
-#startScreen {
-  margin-top: 120px;
-}
-
-/* POPUP */
 #popup {
   display: none;
   position: fixed;
@@ -52,7 +54,6 @@ body {
   border-radius: 10px;
 }
 
-/* 🔥 LEADERBOARD FIX (BOTTOM BAR) */
 #leaderboard {
   display: none;
   position: fixed;
@@ -61,21 +62,17 @@ body {
   width: 100%;
   background: rgba(0,0,0,0.9);
   padding: 10px;
-  max-height: 180px;
-  overflow-y: auto;
 }
 
 #leaderboard ul {
   list-style: none;
   padding: 0;
-  margin: 0;
 }
 
 #leaderboard li {
   padding: 4px;
   border-bottom: 1px solid rgba(255,255,255,0.1);
 }
-
 </style>
 </head>
 
@@ -88,7 +85,7 @@ body {
   <button onclick="startGame()">Start</button>
 </div>
 
-<div id="game" style="display:none;">
+<div id="game">
 
   <div id="topBar">
     <div>Player: <span id="player"></span></div>
@@ -127,28 +124,29 @@ function startGame(){
 
   document.getElementById("player").innerText=player;
 
+  score=0;
+  document.getElementById("score").innerText=0;
+
   showBoard();
-  nextRound();
+  startRound();
 }
 
-function nextRound(){
-
+function startRound(){
   let box=document.getElementById("box");
+
   box.innerText="WAIT";
   box.style.background="#555";
 
   canClick=false;
 
   setTimeout(()=>{
-
     box.innerText="CLICK!";
     box.style.background="green";
 
     startTime=Date.now();
     canClick=true;
 
-  }, Math.random()*2000+1000);
-
+  },Math.random()*2000+1000);
 }
 
 document.getElementById("box").onclick=function(){
@@ -174,7 +172,7 @@ function finish(text){
   document.getElementById("popup").style.display="block";
 
   save();
-  showBoard();
+  showBoard(); // 🔥 IMPORTANT
 }
 
 function nextRound(){
@@ -182,28 +180,13 @@ function nextRound(){
   startRound();
 }
 
-function startRound(){
-  let box=document.getElementById("box");
-
-  box.innerText="WAIT";
-  box.style.background="#555";
-
-  canClick=false;
-
-  setTimeout(()=>{
-    box.innerText="CLICK!";
-    box.style.background="green";
-
-    startTime=Date.now();
-    canClick=true;
-
-  }, Math.random()*2000+1000);
-}
-
 function save(){
   let board=JSON.parse(localStorage.getItem("board")||"[]");
 
-  board.push({name:player,time:lastTime});
+  board.push({
+    name:player,
+    time:parseFloat(lastTime)||999
+  });
 
   board.sort((a,b)=>a.time-b.time);
 
@@ -218,7 +201,7 @@ function showBoard(){
 
   board.slice(0,10).forEach(i=>{
     let li=document.createElement("li");
-    li.innerText=i.name+" - "+i.time+"s";
+    li.innerText=i.name+" - "+i.time.toFixed(2)+"s";
     list.appendChild(li);
   });
 
