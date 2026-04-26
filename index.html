@@ -2,13 +2,15 @@
 <html>
 <head>
   <title>Reflex Game</title>
+
   <style>
     body {
       margin: 0;
       font-family: Arial;
       color: white;
       text-align: center;
-      transition: 0.5s;
+      transition: background 0.5s ease;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
     }
 
     #startScreen {
@@ -19,6 +21,12 @@
       padding: 10px;
       font-size: 18px;
       margin-top: 10px;
+      border-radius: 8px;
+      border: none;
+    }
+
+    button {
+      cursor: pointer;
     }
 
     #game {
@@ -44,6 +52,7 @@
       cursor: pointer;
       user-select: none;
       background: #555;
+      transition: 0.2s;
     }
 
     #popup, #leaderboard {
@@ -68,6 +77,7 @@
 
 <body>
 
+<!-- START SCREEN -->
 <div id="startScreen">
   <h1>Reflex Game</h1>
   <input id="name" placeholder="Enter name">
@@ -75,6 +85,7 @@
   <button onclick="startGame()">Start</button>
 </div>
 
+<!-- GAME -->
 <div id="game">
 
   <div id="topBar">
@@ -101,6 +112,10 @@
   <ul id="list"></ul>
 </div>
 
+<!-- SOUNDS -->
+<audio id="clickSound" src="https://www.soundjay.com/buttons/sounds/button-16.mp3"></audio>
+<audio id="failSound" src="https://www.soundjay.com/buttons/sounds/button-10.mp3"></audio>
+
 <script>
 
 let player = "";
@@ -119,47 +134,69 @@ function startGame() {
   document.getElementById("player").innerText = player;
 
   score = 0;
+  roundDone = false;
+
   nextRound();
 }
 
 function randomBG() {
-  let colors = ["#1f2937","#0f172a","#111827","#2b2d42","#1a1a2e"];
-  document.body.style.background = colors[Math.floor(Math.random()*colors.length)];
+  let gradients = [
+    "linear-gradient(135deg, #0f172a, #1e293b)",
+    "linear-gradient(135deg, #1e1b4b, #312e81)",
+    "linear-gradient(135deg, #111827, #1f2937)",
+    "linear-gradient(135deg, #0c4a6e, #075985)"
+  ];
+
+  document.body.style.background =
+    gradients[Math.floor(Math.random() * gradients.length)];
 }
 
 function nextRound() {
-  if (roundDone) return;
-
   randomBG();
 
   let box = document.getElementById("box");
   box.innerText = "WAIT";
+  box.style.background = "#555";
+
   canClick = false;
+  roundDone = false;
+
+  let delay = Math.random() * 2500 + 1500;
 
   setTimeout(() => {
     box.innerText = "READY";
+    box.style.background = "#facc15";
 
     setTimeout(() => {
       box.innerText = "CLICK!";
+      box.style.background = "#22c55e";
+
       startTime = Date.now();
       canClick = true;
+
     }, 800);
 
-  }, Math.random()*2500 + 1500);
+  }, delay);
 }
 
-document.getElementById("box").onclick = function() {
+document.getElementById("box").onclick = function () {
 
   if (roundDone) return;
 
   if (!canClick) {
+    document.getElementById("failSound").play();
     lastTime = 0;
+
+    document.getElementById("box").style.background = "#ef4444";
+
     finishRound("Too early!");
     return;
   }
 
   let t = (Date.now() - startTime) / 1000;
   lastTime = t.toFixed(2);
+
+  document.getElementById("clickSound").play();
 
   score++;
   document.getElementById("score").innerText = score;
@@ -182,7 +219,7 @@ function finishRound(text) {
 function continueGame() {
   document.getElementById("popup").style.display = "none";
   addToBoard();
-  showBoard();
+  nextRound(); // FIXED
 }
 
 function restartGame() {
@@ -199,7 +236,11 @@ function restartGame() {
 
 function addToBoard() {
   let board = JSON.parse(localStorage.getItem("board") || "[]");
-  board.push(player + " - " + lastTime + "s");
+
+  board.push({ name: player, time: lastTime });
+
+  board.sort((a, b) => a.time - b.time);
+
   localStorage.setItem("board", JSON.stringify(board));
 }
 
@@ -209,9 +250,9 @@ function showBoard() {
   let list = document.getElementById("list");
   list.innerHTML = "";
 
-  board.slice(-10).reverse().forEach(i => {
+  board.slice(0, 10).forEach(i => {
     let li = document.createElement("li");
-    li.innerText = i;
+    li.innerText = i.name + " - " + i.time + "s";
     list.appendChild(li);
   });
 
