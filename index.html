@@ -1,83 +1,86 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Reflex Game</title>
+<title>Reflex Game</title>
 
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial;
-      color: white;
-      text-align: center;
-      transition: background 0.5s ease;
-      background: linear-gradient(135deg, #0f172a, #1e293b);
-    }
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  color: white;
+  text-align: center;
+  background: linear-gradient(135deg,#0f172a,#1e293b);
+}
 
-    #startScreen {
-      margin-top: 120px;
-    }
+/* TOP BAR */
+#topBar {
+  display: flex;
+  justify-content: space-around;
+  background: rgba(0,0,0,0.7);
+  padding: 10px;
+}
 
-    input, button {
-      padding: 10px;
-      font-size: 18px;
-      margin-top: 10px;
-      border-radius: 8px;
-      border: none;
-    }
+/* GAME AREA */
+#box {
+  width: 220px;
+  height: 220px;
+  margin: 80px auto;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  cursor: pointer;
+  background: #555;
+  user-select: none;
+}
 
-    button {
-      cursor: pointer;
-    }
+/* START */
+#startScreen {
+  margin-top: 120px;
+}
 
-    #game {
-      display: none;
-    }
+/* POPUP */
+#popup {
+  display: none;
+  position: fixed;
+  top: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.9);
+  padding: 20px;
+  border-radius: 10px;
+}
 
-    #topBar {
-      display: flex;
-      justify-content: space-around;
-      background: rgba(0,0,0,0.6);
-      padding: 10px;
-    }
+/* 🔥 LEADERBOARD FIX (BOTTOM BAR) */
+#leaderboard {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: rgba(0,0,0,0.9);
+  padding: 10px;
+  max-height: 180px;
+  overflow-y: auto;
+}
 
-    #box {
-      width: 220px;
-      height: 220px;
-      margin: 80px auto;
-      border-radius: 20px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 28px;
-      cursor: pointer;
-      user-select: none;
-      background: #555;
-      transition: 0.2s;
-    }
+#leaderboard ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
 
-    #popup, #leaderboard {
-      display: none;
-      position: fixed;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(0,0,0,0.9);
-      padding: 20px;
-      border-radius: 10px;
-    }
+#leaderboard li {
+  padding: 4px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
 
-    #popup {
-      top: 30%;
-    }
-
-    #leaderboard {
-      top: 60%;
-    }
-  </style>
+</style>
 </head>
 
 <body>
 
-<!-- START SCREEN -->
 <div id="startScreen">
   <h1>Reflex Game</h1>
   <input id="name" placeholder="Enter name">
@@ -85,178 +88,141 @@
   <button onclick="startGame()">Start</button>
 </div>
 
-<!-- GAME -->
-<div id="game">
+<div id="game" style="display:none;">
 
   <div id="topBar">
     <div>Player: <span id="player"></span></div>
     <div>Score: <span id="score">0</span></div>
-    <div>Time: <span id="time">0</span>s</div>
+    <div>Time: <span id="time">0</span></div>
   </div>
 
   <div id="box">WAIT</div>
 
 </div>
 
-<!-- POPUP -->
 <div id="popup">
   <h2>Round Finished</h2>
   <p id="result"></p>
-  <button onclick="continueGame()">Continue</button>
-  <button onclick="restartGame()">Try Again</button>
+  <button onclick="nextRound()">Continue</button>
 </div>
 
-<!-- LEADERBOARD -->
 <div id="leaderboard">
-  <h2>Leaderboard</h2>
+  <h3>Leaderboard</h3>
   <ul id="list"></ul>
 </div>
 
-<!-- SOUNDS -->
-<audio id="clickSound" src="https://www.soundjay.com/buttons/sounds/button-16.mp3"></audio>
-<audio id="failSound" src="https://www.soundjay.com/buttons/sounds/button-10.mp3"></audio>
-
 <script>
 
-let player = "";
-let canClick = false;
-let startTime = 0;
-let score = 0;
-let lastTime = 0;
-let roundDone = false;
+let player="";
+let canClick=false;
+let startTime=0;
+let score=0;
+let lastTime=0;
 
-function startGame() {
-  player = document.getElementById("name").value || "Player";
+function startGame(){
+  player=document.getElementById("name").value || "Player";
 
-  document.getElementById("startScreen").style.display = "none";
-  document.getElementById("game").style.display = "block";
+  document.getElementById("startScreen").style.display="none";
+  document.getElementById("game").style.display="block";
 
-  document.getElementById("player").innerText = player;
+  document.getElementById("player").innerText=player;
 
-  score = 0;
-  roundDone = false;
-
+  showBoard();
   nextRound();
 }
 
-function randomBG() {
-  let gradients = [
-    "linear-gradient(135deg, #0f172a, #1e293b)",
-    "linear-gradient(135deg, #1e1b4b, #312e81)",
-    "linear-gradient(135deg, #111827, #1f2937)",
-    "linear-gradient(135deg, #0c4a6e, #075985)"
-  ];
+function nextRound(){
 
-  document.body.style.background =
-    gradients[Math.floor(Math.random() * gradients.length)];
+  let box=document.getElementById("box");
+  box.innerText="WAIT";
+  box.style.background="#555";
+
+  canClick=false;
+
+  setTimeout(()=>{
+
+    box.innerText="CLICK!";
+    box.style.background="green";
+
+    startTime=Date.now();
+    canClick=true;
+
+  }, Math.random()*2000+1000);
+
 }
 
-function nextRound() {
-  randomBG();
+document.getElementById("box").onclick=function(){
 
-  let box = document.getElementById("box");
-  box.innerText = "WAIT";
-  box.style.background = "#555";
-
-  canClick = false;
-  roundDone = false;
-
-  let delay = Math.random() * 2500 + 1500;
-
-  setTimeout(() => {
-    box.innerText = "READY";
-    box.style.background = "#facc15";
-
-    setTimeout(() => {
-      box.innerText = "CLICK!";
-      box.style.background = "#22c55e";
-
-      startTime = Date.now();
-      canClick = true;
-
-    }, 800);
-
-  }, delay);
-}
-
-document.getElementById("box").onclick = function () {
-
-  if (roundDone) return;
-
-  if (!canClick) {
-    document.getElementById("failSound").play();
-    lastTime = 0;
-
-    document.getElementById("box").style.background = "#ef4444";
-
-    finishRound("Too early!");
+  if(!canClick){
+    finish("Too early!");
     return;
   }
 
-  let t = (Date.now() - startTime) / 1000;
-  lastTime = t.toFixed(2);
-
-  document.getElementById("clickSound").play();
+  let t=((Date.now()-startTime)/1000).toFixed(2);
+  lastTime=t;
 
   score++;
-  document.getElementById("score").innerText = score;
+  document.getElementById("score").innerText=score;
 
-  finishRound(lastTime + "s");
+  finish(t+"s");
 };
 
-function finishRound(text) {
-  roundDone = true;
-  canClick = false;
+function finish(text){
+  canClick=false;
 
-  document.getElementById("time").innerText = lastTime;
+  document.getElementById("result").innerText="Your time: "+text;
+  document.getElementById("popup").style.display="block";
 
-  document.getElementById("result").innerText =
-    "Your time: " + text;
-
-  document.getElementById("popup").style.display = "block";
+  save();
+  showBoard();
 }
 
-function continueGame() {
-  document.getElementById("popup").style.display = "none";
-  addToBoard();
-  nextRound(); // FIXED
+function nextRound(){
+  document.getElementById("popup").style.display="none";
+  startRound();
 }
 
-function restartGame() {
-  document.getElementById("popup").style.display = "none";
-  document.getElementById("leaderboard").style.display = "none";
+function startRound(){
+  let box=document.getElementById("box");
 
-  score = 0;
-  roundDone = false;
+  box.innerText="WAIT";
+  box.style.background="#555";
 
-  document.getElementById("score").innerText = 0;
+  canClick=false;
 
-  nextRound();
+  setTimeout(()=>{
+    box.innerText="CLICK!";
+    box.style.background="green";
+
+    startTime=Date.now();
+    canClick=true;
+
+  }, Math.random()*2000+1000);
 }
 
-function addToBoard() {
-  let board = JSON.parse(localStorage.getItem("board") || "[]");
+function save(){
+  let board=JSON.parse(localStorage.getItem("board")||"[]");
 
-  board.push({ name: player, time: lastTime });
+  board.push({name:player,time:lastTime});
 
-  board.sort((a, b) => a.time - b.time);
+  board.sort((a,b)=>a.time-b.time);
 
-  localStorage.setItem("board", JSON.stringify(board));
+  localStorage.setItem("board",JSON.stringify(board));
 }
 
-function showBoard() {
-  let board = JSON.parse(localStorage.getItem("board") || "[]");
+function showBoard(){
+  let board=JSON.parse(localStorage.getItem("board")||"[]");
 
-  let list = document.getElementById("list");
-  list.innerHTML = "";
+  let list=document.getElementById("list");
+  list.innerHTML="";
 
-  board.slice(0, 10).forEach(i => {
-    let li = document.createElement("li");
-    li.innerText = i.name + " - " + i.time + "s";
+  board.slice(0,10).forEach(i=>{
+    let li=document.createElement("li");
+    li.innerText=i.name+" - "+i.time+"s";
     list.appendChild(li);
   });
 
-  document.getElementById("leaderboard").style.display = "block";
+  document.getElementById("leaderboard").style.display="block";
 }
 
 </script>
